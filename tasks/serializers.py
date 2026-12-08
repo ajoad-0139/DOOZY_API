@@ -1,8 +1,7 @@
 """Serializers for validating task input and shaping task output."""
 
 from rest_framework import serializers
-from tasks.models import Task, TaskPriority, TaskStatus
-
+from tasks.models import Task, TaskCategory, TaskPriority, TaskStatus
 
 class _TaskDateValidationMixin:
     """Provide shared cross-field validation for task dates."""
@@ -48,7 +47,7 @@ class TaskCreateInputSerializer(_TaskDateValidationMixin, serializers.ModelSeria
         """Configure the Task model and accepted input fields."""
 
         model = Task
-        fields = ["title", "description", "priority", "status", "startDate", "endDate"]
+        fields = ["title", "description", "priority", "status", "category", "startDate", "endDate"]
 
     def validate_title(self, value):
         """Strip whitespace from the title and require two characters.
@@ -88,6 +87,7 @@ class TaskListQuerySerializer(serializers.Serializer):
 
     status = serializers.ChoiceField(choices=TaskStatus.choices, required=False)
     priority = serializers.ChoiceField(choices=TaskPriority.choices, required=False)
+    category = serializers.ChoiceField(choices=TaskCategory.choices, required=False)
     search = serializers.CharField(required=False)
 
 
@@ -107,5 +107,5 @@ class TaskOutputSerializer(serializers.ModelSerializer):
         """Configure the Task model and read-only output fields."""
 
         model = Task
-        fields = ["id", "title", "description", "priority", "status", "startDate", "endDate"]
+        fields = ["id", "title", "description", "priority", "category", "status", "startDate", "endDate"]
         read_only_fields = fields

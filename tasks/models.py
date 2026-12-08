@@ -15,6 +15,11 @@ class TaskPriority(models.TextChoices):
     LOW = "low", "Low"
     MEDIUM = "medium", "Medium"
 
+class TaskCategory(models.TextChoices):
+    PERSONAL = "personal", "Personal"
+    HOBBY = "hobby", "Hobby"
+    WORK = "work", "Work"
+
 
 class Task(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -22,7 +27,7 @@ class Task(models.Model):
     description = models.TextField(blank=True, max_length=1000)
     status = models.CharField(max_length=25, choices=TaskStatus.choices, default=TaskStatus.PENDING)
     priority = models.CharField(max_length=20, choices=TaskPriority.choices, default=TaskPriority.HIGH)
-
+    category = models.CharField(max_length=20, choices=TaskCategory.choices, default=TaskCategory.PERSONAL)
     start_date = models.DateTimeField(help_text="When the task begins.")
     end_date = models.DateTimeField(help_text="When the task is due. Must not be before the start date.")
 

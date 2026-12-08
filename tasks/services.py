@@ -10,7 +10,7 @@ class TaskService:
     """Provide business logic for managing tasks."""
 
     @classmethod
-    def list(cls, *, user, status=None, priority=None, search=None):
+    def list(cls, *, user, status=None, priority=None, category=None, search=None):
         """Retrieve the user's tasks with optional filters.
 
         Args:
@@ -29,6 +29,8 @@ class TaskService:
             tasks = tasks.filter(status=status)
         if priority:
             tasks = tasks.filter(priority=priority)
+        if category:
+            tasks = tasks.filter(category=category)
         if search:
             tasks = tasks.filter(title__icontains=search)
 
