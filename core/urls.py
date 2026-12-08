@@ -7,7 +7,7 @@ from core.exceptions import not_found
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/v1/auth/', include('users.urls')),
-    path('api/v1/tasks/', include('tasks.urls')),
+    path('api/v1/tasks', include('tasks.urls')),
 
     re_path(r"^api/", not_found),
 ]

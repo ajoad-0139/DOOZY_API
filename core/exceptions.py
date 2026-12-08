@@ -5,6 +5,7 @@ import logging
 from django.http import JsonResponse
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
+from rest_framework import status
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.views import exception_handler
 from core.responses import error_response
@@ -68,3 +69,9 @@ class APIError(APIException):
         if status_code:
             self.status_code = status_code
 
+class TaskNotFound(APIException):
+    """Raised when a task does not exist or is not visible to the user."""
+
+    status_code = status.HTTP_404_NOT_FOUND
+    default_detail = "Task not found."
+    default_code = "task_not_found"
