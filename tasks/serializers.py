@@ -96,6 +96,7 @@ class TaskListQuerySerializer(serializers.Serializer):
     sort_by = serializers.ChoiceField(
         choices=["latest", "oldest"], required=False, default="latest"
     )
+    today = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):
         start, end = attrs.get("start_date"), attrs.get("end_date")

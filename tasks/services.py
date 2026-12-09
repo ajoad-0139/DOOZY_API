@@ -45,7 +45,9 @@ class TaskService:
             day_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
             day_end = day_start + timedelta(days=1)
             tasks = tasks.filter(start_date__lt=day_end, end_date__gt=day_start)
-            
+
+        print(today)
+
         order = "created_at" if sort_by == "oldest" else "-created_at"
 
         return tasks.order_by(order, "id")
