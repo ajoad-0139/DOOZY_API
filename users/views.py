@@ -1,5 +1,5 @@
 """Provide API views for user registration, authentication, token management, and profile retrieval."""
-
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import status, serializers
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -13,6 +13,38 @@ from core.responses import success_response
 
 User = get_user_model()
 
+def set_auth_cookies(response, tokens):
+    """Set access and refresh tokens as HttpOnly browser cookies.
+
+    Args:
+        response: HTTP response to which authentication cookies are added.
+        tokens: Dictionary containing the access and refresh JWT tokens.
+
+    Returns:
+        Response: Updated HTTP response with authentication cookies.
+    """
+    
+    response.set_cookie(
+        key="access_token",
+        value=tokens["access"],
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        max_age=60 * 15,
+        path="/",
+    )
+
+    response.set_cookie(
+        key="refresh_token",
+        value=tokens["refresh"],
+        httponly=True,
+        secure=not settings.DEBUG,
+        samesite="Lax",
+        max_age=60 * 60 * 24 * 7,
+        path="/",
+    )
+
+    return response
 
 def issue_tokens(user):
     """Generate access and refresh tokens for a user.
@@ -53,12 +85,14 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        return success_response(
-            {"id": user.pk, "username": user.get_username(), **issue_tokens(user)},
+        tokens = issue_tokens(user)
+        response = success_response(    
+            {"id": user.pk, "username": user.get_username()},
             "Registration successful",
             status.HTTP_201_CREATED,
         )
 
+        return set_auth_cookies(response, tokens)
 
 class LoginView(APIView):
     """Handle user authentication and token generation.
@@ -92,72 +126,93 @@ class LoginView(APIView):
         if not user.is_active:
             raise APIError("This account is disabled.", 403)
 
-        return success_response(
-            {"id": user.pk, "username": user.get_username(), **issue_tokens(user)},
+        tokens = issue_tokens(user)
+        response = success_response(
+            {"id": user.pk, "username": user.get_username()},
             "Login successful",
         )
 
+        return set_auth_cookies(response, tokens)
+
 
 class RefreshView(APIView):
-    """Handle refresh token validation and access token renewal.
+    """Handle access token renewal using the refresh token cookie.
 
-    Supports refresh token rotation when enabled in the JWT configuration.
+    Validates the refresh token stored in the browser's HttpOnly cookie
+    and issues a new access token. Updates the refresh cookie if token
+    rotation is enabled.
     """
 
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        """Validate a refresh token and return renewed authentication tokens.
+        """Validate the refresh token and renew authentication cookies.
 
         Args:
-            request: HTTP request containing the refresh token.
+            request: HTTP request containing the refresh token cookie.
 
         Returns:
-            Response: Newly generated token data.
+            Response: Success response with updated authentication cookies.
 
         Raises:
             APIError: If the refresh token is missing, invalid, or expired.
         """
-        raw = request.data.get("refresh")
+        raw = request.COOKIES.get("refresh_token")
+
         if not raw:
             raise APIError("Refresh token missing.", 400)
 
         serializer = TokenRefreshSerializer(data={"refresh": raw})
+
         try:
             serializer.is_valid(raise_exception=True)
         except TokenError:
             raise APIError("Invalid or expired refresh token.", 401)
 
-        return success_response(serializer.validated_data, "Token refreshed")
+        tokens = {
+            "access": serializer.validated_data["access"],
+            "refresh": serializer.validated_data.get("refresh", raw),
+        }
+
+        response = success_response(message="Token refreshed")
+
+        return set_auth_cookies(response, tokens)
 
 
 class LogoutView(APIView):
-    """Handle user logout by revoking the supplied refresh token.
+    """Handle user logout by revoking the refresh token.
 
-    Does not require an active access token, allowing logout even
-    when the access token has expired.
+    Reads the refresh token from the browser's HttpOnly cookie,
+    blacklists it, and clears both authentication cookies.
     """
 
-    permission_classes = [AllowAny]  
+    permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        """Blacklist the supplied refresh token and complete logout.
+        """Revoke the refresh token and clear authentication cookies.
 
         Args:
-            request: HTTP request optionally containing a refresh token.
+            request: HTTP request containing the refresh token cookie.
 
         Returns:
-            Response: Logout confirmation.
+            Response: Logout confirmation with cleared authentication cookies.
         """
-        raw = request.data.get("refresh")
+        raw = request.COOKIES.get("refresh_token")
+
         if raw:
             try:
                 RefreshToken(raw).blacklist()
             except TokenError:
                 pass
-        return success_response(message="Logged out")
+
+        response = success_response(message="Logged out")
+
+        response.delete_cookie("access_token", path="/", samesite="Lax")
+        response.delete_cookie("refresh_token", path="/", samesite="Lax")
+
+        return response
 
 
 class MeView(APIView):
