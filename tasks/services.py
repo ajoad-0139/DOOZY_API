@@ -4,13 +4,15 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 
 from core.exceptions import TaskNotFound
 from tasks.models import Task
+from datetime import timedelta
+from django.utils import timezone
 
 
 class TaskService:
     """Provide business logic for managing tasks."""
 
     @classmethod
-    def list(cls, *, user, status=None, priority=None, category=None, search=None):
+    def list(cls, *, user, status=None, priority=None, category=None, search=None, start_date=None, end_date=None, sort_by="latest", today=False,):
         """Retrieve the user's tasks with optional filters.
 
         Args:
@@ -34,7 +36,19 @@ class TaskService:
         if search:
             tasks = tasks.filter(title__icontains=search)
 
-        return tasks.order_by("-created_at")
+        if start_date:
+            tasks = tasks.filter(end_date__gte=start_date)
+        if end_date:
+            tasks = tasks.filter(start_date__lte=end_date)
+
+        if today:
+            day_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+            day_end = day_start + timedelta(days=1)
+            tasks = tasks.filter(start_date__lt=day_end, end_date__gt=day_start)
+            
+        order = "created_at" if sort_by == "oldest" else "-created_at"
+
+        return tasks.order_by(order, "id")
 
     @classmethod
     def create(cls, *, user, title: str, **data) -> Task:

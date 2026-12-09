@@ -80,9 +80,10 @@ class TaskUpdateInputSerializer(TaskCreateInputSerializer):
 
 class TaskListQuerySerializer(serializers.Serializer):
     """
-    Validate query parameters used to filter and search tasks.
+    Validate query parameters used to filter, search and sort tasks.
 
-    Supports filtering by status and priority, and searching by title.
+    Supports filtering by status, priority, category and date range,
+    searching by title, and sorting by creation date.
     """
 
     status = serializers.ChoiceField(choices=TaskStatus.choices, required=False)
@@ -90,7 +91,19 @@ class TaskListQuerySerializer(serializers.Serializer):
     category = serializers.ChoiceField(choices=TaskCategory.choices, required=False)
     search = serializers.CharField(required=False)
 
+    start_date = serializers.DateField(required=False)
+    end_date = serializers.DateField(required=False)
+    sort_by = serializers.ChoiceField(
+        choices=["latest", "oldest"], required=False, default="latest"
+    )
 
+    def validate(self, attrs):
+        start, end = attrs.get("start_date"), attrs.get("end_date")
+        if start and end and start > end:
+            raise serializers.ValidationError("start_date must be before end_date.")
+        return attrs
+
+    
 class TaskOutputSerializer(serializers.ModelSerializer):
     """
     Serialize task data for API responses.
