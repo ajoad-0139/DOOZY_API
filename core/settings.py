@@ -9,7 +9,11 @@ environ.Env.read_env(BASE_DIR / ".env")
 
 SECRET_KEY = 'django-insecure-y*8js^x%kom*bc2c*7sc+45a+#swerrqxd5)q$ugpgsp=znmx9'
 DEBUG = True
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "[::1]"])
+    if host.strip()
+]
 
 LANGUAGE_CODE = 'en-us'
 USE_TZ = True
@@ -125,5 +129,3 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
-
-
