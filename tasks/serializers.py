@@ -97,11 +97,14 @@ class TaskListQuerySerializer(serializers.Serializer):
         choices=["latest", "oldest"], required=False, default="latest"
     )
     today = serializers.BooleanField(required=False, default=False)
+    missed = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):
         start, end = attrs.get("start_date"), attrs.get("end_date")
         if start and end and start > end:
             raise serializers.ValidationError("start_date must be before end_date.")
+        if attrs.get("today") and attrs.get("missed"):
+            raise serializers.ValidationError("today and missed cannot be used together.")
         return attrs
 
     

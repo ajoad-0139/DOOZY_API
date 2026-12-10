@@ -6,13 +6,14 @@ from core.exceptions import TaskNotFound
 from tasks.models import Task
 from datetime import timedelta
 from django.utils import timezone
+from tasks.models import TaskStatus
 
 
 class TaskService:
     """Provide business logic for managing tasks."""
 
     @classmethod
-    def list(cls, *, user, status=None, priority=None, category=None, search=None, start_date=None, end_date=None, sort_by="latest", today=False,):
+    def list(cls, *, user, status=None, priority=None, category=None, search=None, start_date=None, end_date=None, sort_by="latest", today=False, missed=False):
         """Retrieve the user's tasks with optional filters.
 
         Args:
@@ -46,10 +47,13 @@ class TaskService:
             day_end = day_start + timedelta(days=1)
             tasks = tasks.filter(start_date__lt=day_end, end_date__gt=day_start)
 
-        print(today)
+        if missed:
+            tasks = tasks.filter(
+                status=TaskStatus.PENDING,
+                end_date__lt=timezone.now(),
+            )
 
         order = "created_at" if sort_by == "oldest" else "-created_at"
-
         return tasks.order_by(order, "id")
 
     @classmethod

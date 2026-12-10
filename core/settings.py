@@ -12,9 +12,9 @@ DEBUG = True
 ALLOWED_HOSTS = []
 
 LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
-USE_I18N = True
 USE_TZ = True
+TIME_ZONE = "Asia/Dhaka"  
+USE_I18N = True
 STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

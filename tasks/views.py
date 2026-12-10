@@ -38,6 +38,7 @@ class TaskList(APIView):
         query.is_valid(raise_exception=True)
 
         tasks = self.service.list(user=request.user, **query.validated_data)
+        
         return success_response(self.output_serializer(tasks, many=True).data, message="Tasks retrived")
 
     def post(self, request):
