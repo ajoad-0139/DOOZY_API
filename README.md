@@ -63,6 +63,7 @@ The matching frontend lives in a separate repository: [ajoad-0139/DOOZY](https:/
 ```bash
 git clone https://github.com/ajoad-0139/DOOZY_API.git
 cd DOOZY_API
+chmod +x run.sh
 ./run.sh
 ```
 
