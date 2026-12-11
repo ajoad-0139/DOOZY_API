@@ -29,7 +29,7 @@ def set_auth_cookies(response, tokens):
         value=tokens["access"],
         httponly=True,
         secure=not settings.DEBUG,
-        samesite="Lax",
+        samesite="None" if not settings.DEBUG else "Lax",
         max_age=60 * 15,
         path="/",
     )
@@ -39,7 +39,7 @@ def set_auth_cookies(response, tokens):
         value=tokens["refresh"],
         httponly=True,
         secure=not settings.DEBUG,
-        samesite="Lax",
+        samesite="None" if not settings.DEBUG else "Lax",
         max_age=60 * 60 * 24 * 7,
         path="/",
     )
